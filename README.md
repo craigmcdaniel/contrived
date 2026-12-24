@@ -4,9 +4,47 @@
 
 The system made by AI and conniving men.
 
-A supervised Windows screen-assistant prototype inspired by Skydive. It previews a selected display, asks a local Ollama vision model for one proposed click, and requires explicit approval before sending that click to Windows.
+A supervised Windows screen-assistant prototype with an optional OpenAI Computer Use adapter. The desktop panel also supports local Ollama vision suggestions and explicitly approved clicks.
 
-This prototype uses Windows APIs and does not use the licensed spacedesk System Integrator SDK. If Windows exposes a spacedesk display as a monitor, it may be selectable here. Capture compatibility depends on the display driver.
+Windows provides display capture and input. A spacedesk virtual display can be used when Windows exposes it as a monitor. The project does not call the proprietary spacedesk SDK. Capture compatibility depends on the display driver.
+
+## OpenAI Computer Use integration
+
+The optional Python adapter uses OpenAI's published `AsyncComputerToolset` with a Windows display driver. It is an independent integration with the [Computer Use SDK](https://developers.openai.com/api/docs/guides/tools-computer-use), following the supervised interaction approach described for [Skydive](https://openai.com/index/meet-skydive/). It does not connect to the ChatGPT Skydive desktop feature or a Skydive-specific API.
+
+The adapter runs separately from the .NET panel. It captures one selected Windows display, limits tool actions to screenshots and optional approved left clicks, and writes local JSONL event metadata. MCP integration is still planned.
+
+### Set up the adapter
+
+On Windows with Python 3.11 or newer, from the repository folder
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\integrations\openai_computer\requirements.txt
+.\.venv\Scripts\python.exe .\integrations\openai_computer\driver.py --list-displays
+```
+
+Check the displayed coordinates and dimensions to identify the intended monitor. Set `OPENAI_API_KEY` in your environment before running a task. Keep the key out of the repository.
+
+### Run a read-only task
+
+```powershell
+.\.venv\Scripts\python.exe .\integrations\openai_computer\driver.py --display 1 --send-screen-to-openai --task "Describe the selected display."
+```
+
+Replace `1` with the desired display index. Screenshots are sent to OpenAI for the task and API usage may incur charges. Select a display without private information. The `--send-screen-to-openai` flag is required for each run.
+
+For a task that needs a left click, add `--allow-clicks`. Each click requires typing `CLICK` in the terminal. The adapter rejects other actions and stops if the display layout changes. Windows pointer input affects the interactive desktop globally.
+
+Logs are written to `%LOCALAPPDATA%\Contrived\logs\openai-computer.jsonl`. They include event types, display indices and click coordinates when applicable. Screenshots, task text and API keys are excluded.
+
+### Check the adapter
+
+```powershell
+py -3.11 -m unittest discover -s .\integrations\openai_computer -p "test_*.py"
+```
+
+These offline tests cover action restrictions and display-layout checks. A live Windows run requires the SDK, a key and explicit screenshot consent.
 
 ## First-run walkthrough
 
@@ -59,10 +97,10 @@ Input affects the interactive desktop globally. Check the live target before app
 | [`AskModel()`](Program.cs#L181) | Requests a proposed click from the vision model. |
 | [`ExecuteClick()`](Program.cs#L230) | Requests approval and sends the click to Windows. |
 
-The app sends frames only when **Ask local model** is selected. It does not save captures to disk or send them to a cloud model. Ensure Ollama itself is configured for local inference. Screens may contain sensitive information, so select the display deliberately.
+The .NET panel sends frames to Ollama only when **Ask local model** is selected. The optional OpenAI adapter sends screenshots to OpenAI only when explicitly enabled. It does not save captures to disk or send them to a cloud model. Ensure Ollama itself is configured for local inference. Screens may contain sensitive information, so select the display deliberately.
 
 ## Limits
 
 This is a proof of concept. It supports one approved mouse click at a time, with no typing or autonomous loop. Input is global to the interactive Windows desktop and the screen can change after capture. Check the live target before approving. Windows may block input to higher-integrity apps or protected desktops. GDI capture may return blank images for some accelerated or protected windows.
 
-The public spacedesk driver API requires a separate commercial license. A production integration would need the appropriate license and compatibility testing.
+The optional spacedesk display must be available to Windows. Consult the vendor for driver and licensing terms.
