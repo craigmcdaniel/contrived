@@ -1,5 +1,7 @@
 # Contrived
 
+![Contrived’s animated drinking bird and overcaffeinated typing bird](assets/contrived-bird.gif)
+
 The system made by AI and conniving men.
 
 A supervised Windows screen-assistant prototype inspired by Skydive. It previews a selected display, asks a local Ollama vision model for one proposed click, and requires explicit approval before sending that click to Windows.
