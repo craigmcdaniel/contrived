@@ -46,6 +46,25 @@ py -3.11 -m unittest discover -s .\integrations\openai_computer -p "test_*.py"
 
 These offline tests cover action restrictions and display-layout checks. A live Windows run requires the SDK, a key and explicit screenshot consent.
 
+## Frigate snapshots and attribution
+
+The optional [Frigate API](https://docs.frigate.video/integrations/api/event-snapshot-events-event-id-snapshot-jpg-get/) adapter retrieves event JPEGs and writes a JSON provenance sidecar beside each image. It records the source URL, event ID, camera, label, sub-label, zones, available attributes, scores, timestamps, snapshot options and SHA-256. Empty attributes remain empty.
+
+Set `FRIGATE_URL` to your server's URL. If required, set `FRIGATE_TOKEN` to the existing Frigate session token in your environment. The adapter uses HTTPS by default and refuses to send tokens over HTTP or follow redirects.
+
+```powershell
+$env:FRIGATE_URL = "https://frigate.example"
+python .\integrations\frigate\snapshot.py --latest 3 --bbox --timestamp
+```
+
+Use `--event EVENT_ID` for one event or `--camera CAMERA_NAME` to filter recent events. A trusted local HTTP endpoint can be used without a token by explicitly adding `--allow-http`.
+
+Files are saved locally under `frigate-snapshots` by default. Camera images and metadata may be private. They are ignored by Git in that directory. This adapter does not send them to OpenAI or connect them to the computer-control loop.
+
+```powershell
+python -m unittest discover -s .\integrations\frigate -p "test_*.py"
+```
+
 ## First-run walkthrough
 
 You'll need Windows, the .NET 10 SDK, and Ollama running locally with a vision model installed.
